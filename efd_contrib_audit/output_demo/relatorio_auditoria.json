@@ -1,0 +1,78 @@
+{
+  "contribuicoes": [
+    {
+      "periodo": "2026-01",
+      "registro": "M200",
+      "receita_bruta": 100000.0,
+      "base_calculo": 90000.0,
+      "diferenca_base": 10000.0,
+      "detalhes": [
+        {
+          "registro": "M210",
+          "cst": "01",
+          "aliquota": 1.65,
+          "vl_rec_brt": 100000.0,
+          "vl_bc_cont": 90000.0,
+          "vl_cont_apur": 1485.0
+        }
+      ],
+      "ajustes": [
+        {
+          "registro": "M220",
+          "tp_aj": "0",
+          "vl_aj": 5000.0,
+          "cod_aj": "AJ001",
+          "num_doc": "DOC001",
+          "descr_aj": "Ajuste sem ICMS",
+          "ajuste_icms": false
+        }
+      ],
+      "ajuste_icms_encontrado": false,
+      "status": "DIFERENCA_NAO_JUSTIFICADA",
+      "icms_encontrado": 7000.0,
+      "base_remanescente": 3000.0,
+      "total_ajustes_reducao": 5000.0
+    },
+    {
+      "periodo": "2026-01",
+      "registro": "M600",
+      "receita_bruta": 100000.0,
+      "base_calculo": 85000.0,
+      "diferenca_base": 15000.0,
+      "detalhes": [
+        {
+          "registro": "M610",
+          "cst": "01",
+          "aliquota": 7.6,
+          "vl_rec_brt": 100000.0,
+          "vl_bc_cont": 85000.0,
+          "vl_cont_apur": 6460.0
+        }
+      ],
+      "ajustes": [
+        {
+          "registro": "M620",
+          "tp_aj": "1",
+          "vl_aj": 3000.0,
+          "cod_aj": "AJICMS",
+          "num_doc": "DOC999",
+          "descr_aj": "Exclusao ICMS Tema 69 STF",
+          "ajuste_icms": true
+        }
+      ],
+      "ajuste_icms_encontrado": true,
+      "status": "ICMS_JA_TRATADO",
+      "icms_encontrado": 0.0,
+      "base_remanescente": 0.0,
+      "total_ajustes_reducao": 0
+    }
+  ],
+  "alertas": [
+    {
+      "periodo": "2026-01",
+      "registro": "M200",
+      "codigo": "ALERTA_BASE_REMANESCENTE",
+      "mensagem": "Diferenca de base nao justificada pelo ICMS"
+    }
+  ]
+}
