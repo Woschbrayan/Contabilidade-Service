@@ -1,5 +1,4 @@
 import type { IcmsExclusaoReport } from '@/types/icmsExclusaoPisSped'
-import { buildIcmsSaidasWorkbook } from '@/utils/icmsExclusaoSaidasWorkbook'
 
 function downloadBlob(filename: string, mime: string, parts: BlobPart[]) {
   const blob = new Blob(parts, { type: mime })
@@ -133,6 +132,8 @@ export function exportIcmsExclusaoCsv(report: IcmsExclusaoReport, clientName?: s
 
 export async function exportIcmsExclusaoExcel(report: IcmsExclusaoReport, clientName?: string) {
   const nome = clientName ?? report.clienteNome ?? 'Cliente'
+  // ExcelJS é pesado: só baixa quando alguém exporta.
+  const { buildIcmsSaidasWorkbook } = await import('@/utils/icmsExclusaoSaidasWorkbook')
   const buf = await buildIcmsSaidasWorkbook(report, nome)
   downloadBlob(
     `icms_sobre_saidas_${slugify(nome)}.xlsx`,

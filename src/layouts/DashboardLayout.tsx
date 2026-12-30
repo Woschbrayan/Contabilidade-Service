@@ -10,7 +10,7 @@ export function DashboardLayout() {
 
   return (
     <div className="flex min-h-svh bg-fos-bg print:min-h-0 print:bg-white">
-      <div className="hidden lg:flex print:hidden">
+      <div className="sticky top-0 hidden h-svh lg:flex print:hidden">
         <Sidebar />
       </div>
 
