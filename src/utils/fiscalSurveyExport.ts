@@ -28,6 +28,7 @@ function row(cells: string[]): string {
 
 export function exportFiscalSurveyCsv(report: FiscalSurveyReport, clientName: string) {
   const lines: string[] = []
+  lines.push(row(['ATENÇÃO: demonstração com valores fictícios, sem uso fiscal']))
   lines.push(row(['Levantamento Fiscal — Relatório consolidado']))
   lines.push(row(['Cliente', clientName]))
   lines.push(

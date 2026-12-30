@@ -12,6 +12,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { TaxRecoveryDropzone } from '@/components/tax-recovery/TaxRecoveryDropzone'
+import { SimulatedDataNotice } from '@/components/SimulatedDataNotice'
 import { TaxRecoveryProcessingOverlay } from '@/components/tax-recovery/TaxRecoveryProcessingOverlay'
 import { TaxRecoveryReportPanel } from '@/components/tax-recovery/TaxRecoveryReportPanel'
 import { Button } from '@/components/ui/Button'
@@ -165,6 +166,8 @@ export function TaxRecoveryClientPage() {
         filesProcessed={proc.filesProcessed}
         totalFiles={proc.totalFiles}
       />
+
+      <SimulatedDataNotice />
 
       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
         <Link

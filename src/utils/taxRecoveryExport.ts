@@ -14,6 +14,7 @@ export function exportTaxRecoveryCsv(report: TaxRecoveryReport, clientName: stri
   const sep = ';'
   const lines: string[][] = [
     ['Relatório — Recuperação Tributária'],
+    ['ATENÇÃO: demonstração com valores fictícios, sem uso fiscal'],
     ['Cliente', clientName],
     [
       'Período analisado',

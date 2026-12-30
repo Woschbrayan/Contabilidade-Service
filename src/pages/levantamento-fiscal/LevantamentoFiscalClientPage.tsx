@@ -13,6 +13,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { LevantamentoReportPanel } from '@/components/fiscal-survey/LevantamentoReportPanel'
 import { TaxRecoveryDropzone } from '@/components/tax-recovery/TaxRecoveryDropzone'
+import { SimulatedDataNotice } from '@/components/SimulatedDataNotice'
 import { TaxRecoveryProcessingOverlay } from '@/components/tax-recovery/TaxRecoveryProcessingOverlay'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -168,6 +169,8 @@ export function LevantamentoFiscalClientPage() {
         title="Levantamento fiscal em andamento"
         subtitle="Lendo documentos, classificando movimentação e consolidando tributos por período — não feche esta janela."
       />
+
+      <SimulatedDataNotice />
 
       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
         <Link
