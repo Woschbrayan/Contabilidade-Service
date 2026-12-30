@@ -4,7 +4,7 @@ Motor de auditoria fiscal para leitura de arquivos `.txt` da EFD Contribuicoes c
 
 - `M200` (Consolidacao do PIS/Pasep)
 - `M600` (Consolidacao da COFINS)
-- detalhes: `M210`, `M220`, `M610`, `M620`
+- detalhes: `M210`, `M215`, `M220`, `M610`, `M615`, `M620`
 
 ## Objetivos implementados
 
@@ -42,7 +42,8 @@ efd_contrib_audit/
 
 ## Regras fiscais implementadas
 
-- `DIFERENCA_BASE = VL_TOT_REC_BRUTA - VL_TOT_BC_CONTRIBUICAO`
+- `DIFERENCA_BASE = soma(VL_REC_BRT) - soma(base ajustada)`, lidas dos registros M210/M610. O M200/M600 nao traz receita nem base.
+- A base e o campo 07 (`VL_BC_CONT_AJUS`) no leiaute de 2019 em diante e o campo 04 (`VL_BC_CONT`) antes disso
 - Ajuste ICMS identificado por padroes:
   - `ICMS`
   - `EXCLUSAO ICMS`

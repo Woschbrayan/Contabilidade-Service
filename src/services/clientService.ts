@@ -1,5 +1,6 @@
 import type { Client, ClientInput } from '@/types/client'
 import { clientDocumentService } from '@/services/clientDocumentService'
+import { efdContribAuditHistoryService } from '@/services/efdContribAuditHistoryService'
 import { icmsExclusaoHistoryService } from '@/services/icmsExclusaoHistoryService'
 import { levantamentoHistoryService } from '@/services/levantamentoHistoryService'
 import { nfeXmlImportHistoryService } from '@/services/nfeXmlImportHistoryService'
@@ -48,8 +49,8 @@ function initialSeed(): Client[] {
   return [
     {
       id: uid(),
-      nome: 'Willian Wendl da Rosa Godoy Viana',
-      cnpj: '40029992000102',
+      nome: 'Empresa Demonstração Ltda.',
+      cnpj: '11222333000181',
       dataIngresso: '2025-11-27',
       contratoPercentual: 30,
       exclusaoPisCofins: 'sim',
@@ -126,12 +127,14 @@ export const clientService = {
     const clients = readAll()
     const next = clients.filter((c) => c.id !== id)
     if (next.length === clients.length) return false
+    writeAll(next)
     clientDocumentService.removeAllForClient(id)
     taxRecoveryHistoryService.removeClient(id)
     levantamentoHistoryService.removeClient(id)
     spedImportHistoryService.removeClient(id)
     nfeXmlImportHistoryService.removeClient(id)
     icmsExclusaoHistoryService.removeClient(id)
+    efdContribAuditHistoryService.removeClient(id)
     return true
   },
 }

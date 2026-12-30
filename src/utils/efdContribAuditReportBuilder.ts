@@ -21,8 +21,11 @@ function monthKeyToReferencia(mk: string): string {
   return `${m}/${y}`
 }
 
+/** Só ajustes da contribuição (M220/M620); os da base (M215/M615) já estão na base ajustada. */
 function totalAjustesReducao(ajustes: EfdContribParseResult['itens'][number]['ajustes']): number {
-  return ajustes.filter((a) => a.tpAj === '0').reduce((acc, x) => acc + x.vlAj, 0)
+  return ajustes
+    .filter((a) => a.tpAj === '0' && (a.registro === 'M220' || a.registro === 'M620'))
+    .reduce((acc, x) => acc + x.vlAj, 0)
 }
 
 export function buildEfdContribAuditReport(

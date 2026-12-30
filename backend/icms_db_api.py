@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -10,6 +12,10 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+
+MAX_BODY_BYTES = 1_000_000
+PERIOD = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 @dataclass(slots=True)
@@ -76,8 +82,13 @@ class ApiHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
             return {}
+        if length > MAX_BODY_BYTES:
+            raise ValueError("body too large")
         raw = self.rfile.read(length).decode("utf-8")
-        return json.loads(raw) if raw else {}
+        payload = json.loads(raw) if raw else {}
+        if not isinstance(payload, dict):
+            raise ValueError("payload must be an object")
+        return payload
 
     def do_OPTIONS(self) -> None:  # noqa: N802
         self._set_headers(204, "text/plain; charset=utf-8")
@@ -85,7 +96,7 @@ class ApiHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         if parsed.path == "/health":
-            self._write_json({"ok": True, "db_path": str(CFG.db_path)})
+            self._write_json({"ok": True})
             return
 
         if parsed.path.startswith("/api/icms-values/"):
@@ -142,7 +153,7 @@ class ApiHandler(BaseHTTPRequestHandler):
 
         try:
             payload = self._read_json_body()
-        except json.JSONDecodeError:
+        except (ValueError, UnicodeDecodeError):
             self._write_json({"error": "JSON inválido"}, HTTPStatus.BAD_REQUEST)
             return
 
@@ -168,7 +179,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                     total_icms = float(item.get("totalIcms", 0))
                 except (TypeError, ValueError):
                     continue
-                if not period:
+                if not PERIOD.match(period) or not math.isfinite(total_icms):
                     continue
                 con.execute(
                     """

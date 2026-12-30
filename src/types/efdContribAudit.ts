@@ -5,15 +5,17 @@ export type EfdContribAuditStatus =
 
 export type EfdContribDetalhe = {
   registro: 'M210' | 'M610'
-  cst: string
+  /** Código da contribuição apurada (tabela 4.3.5). */
+  codCont: string
   aliquota: number
   vlRecBrt: number
+  /** Base já ajustada, quando o leiaute informa. */
   vlBcCont: number
   vlContApur: number
 }
 
 export type EfdContribAjuste = {
-  registro: 'M220' | 'M620'
+  registro: 'M215' | 'M220' | 'M615' | 'M620'
   tpAj: '0' | '1' | string
   vlAj: number
   codAj: string

@@ -1,27 +1,29 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { useAuth } from '@/hooks/useAuth'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
-import { ClientDocumentsPage } from '@/pages/clients/ClientDocumentsPage'
-import { ClientFormPage } from '@/pages/clients/ClientFormPage'
-import { ClientsListPage } from '@/pages/clients/ClientsListPage'
-import { DashboardPage } from '@/pages/DashboardPage'
-import { EfdContribAuditClientPage } from '@/pages/efd-contrib-audit/EfdContribAuditClientPage'
-import { EfdContribAuditListPage } from '@/pages/efd-contrib-audit/EfdContribAuditListPage'
-import { LoginPage } from '@/pages/LoginPage'
-import { ModulePage } from '@/pages/ModulePage'
-import { RegisterPage } from '@/pages/RegisterPage'
-import { IcmsExclusaoClientPage } from '@/pages/icms-exclusao/IcmsExclusaoClientPage'
-import { IcmsExclusaoListPage } from '@/pages/icms-exclusao/IcmsExclusaoListPage'
-import { LevantamentoFiscalClientPage } from '@/pages/levantamento-fiscal/LevantamentoFiscalClientPage'
-import { LevantamentoFiscalListPage } from '@/pages/levantamento-fiscal/LevantamentoFiscalListPage'
-import { NfeXmlImportClientPage } from '@/pages/nfe-xml-import/NfeXmlImportClientPage'
-import { NfeXmlImportListPage } from '@/pages/nfe-xml-import/NfeXmlImportListPage'
-import { SpedImportClientPage } from '@/pages/sped-import/SpedImportClientPage'
-import { SpedImportListPage } from '@/pages/sped-import/SpedImportListPage'
-import { TaxRecoveryClientPage } from '@/pages/tax-recovery/TaxRecoveryClientPage'
-import { TaxRecoveryListPage } from '@/pages/tax-recovery/TaxRecoveryListPage'
+
+const ClientDocumentsPage = lazy(() => import('@/pages/clients/ClientDocumentsPage').then((m) => ({ default: m.ClientDocumentsPage })))
+const ClientFormPage = lazy(() => import('@/pages/clients/ClientFormPage').then((m) => ({ default: m.ClientFormPage })))
+const ClientsListPage = lazy(() => import('@/pages/clients/ClientsListPage').then((m) => ({ default: m.ClientsListPage })))
+const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const EfdContribAuditClientPage = lazy(() => import('@/pages/efd-contrib-audit/EfdContribAuditClientPage').then((m) => ({ default: m.EfdContribAuditClientPage })))
+const EfdContribAuditListPage = lazy(() => import('@/pages/efd-contrib-audit/EfdContribAuditListPage').then((m) => ({ default: m.EfdContribAuditListPage })))
+const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const ModulePage = lazy(() => import('@/pages/ModulePage').then((m) => ({ default: m.ModulePage })))
+const RegisterPage = lazy(() => import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })))
+const IcmsExclusaoClientPage = lazy(() => import('@/pages/icms-exclusao/IcmsExclusaoClientPage').then((m) => ({ default: m.IcmsExclusaoClientPage })))
+const IcmsExclusaoListPage = lazy(() => import('@/pages/icms-exclusao/IcmsExclusaoListPage').then((m) => ({ default: m.IcmsExclusaoListPage })))
+const LevantamentoFiscalClientPage = lazy(() => import('@/pages/levantamento-fiscal/LevantamentoFiscalClientPage').then((m) => ({ default: m.LevantamentoFiscalClientPage })))
+const LevantamentoFiscalListPage = lazy(() => import('@/pages/levantamento-fiscal/LevantamentoFiscalListPage').then((m) => ({ default: m.LevantamentoFiscalListPage })))
+const NfeXmlImportClientPage = lazy(() => import('@/pages/nfe-xml-import/NfeXmlImportClientPage').then((m) => ({ default: m.NfeXmlImportClientPage })))
+const NfeXmlImportListPage = lazy(() => import('@/pages/nfe-xml-import/NfeXmlImportListPage').then((m) => ({ default: m.NfeXmlImportListPage })))
+const SpedImportClientPage = lazy(() => import('@/pages/sped-import/SpedImportClientPage').then((m) => ({ default: m.SpedImportClientPage })))
+const SpedImportListPage = lazy(() => import('@/pages/sped-import/SpedImportListPage').then((m) => ({ default: m.SpedImportListPage })))
+const TaxRecoveryClientPage = lazy(() => import('@/pages/tax-recovery/TaxRecoveryClientPage').then((m) => ({ default: m.TaxRecoveryClientPage })))
+const TaxRecoveryListPage = lazy(() => import('@/pages/tax-recovery/TaxRecoveryListPage').then((m) => ({ default: m.TaxRecoveryListPage })))
 
 function ProtectedLayout() {
   const { user } = useAuth()
@@ -37,6 +39,7 @@ function GuestLayout() {
 
 export function AppRoutes() {
   return (
+    <Suspense fallback={<p role="status" className="p-8 text-sm text-fos-muted">Carregando…</p>}>
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
@@ -122,5 +125,6 @@ export function AppRoutes() {
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
+    </Suspense>
   )
 }
