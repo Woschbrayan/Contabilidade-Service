@@ -12,5 +12,6 @@ class AjusteService:
 
     @staticmethod
     def total_reducao(ajustes: list[AjusteContribuicao]) -> float:
-        return sum(a.vl_aj for a in ajustes if a.eh_reducao)
+        # M215/M615 reduzem a base, que ja chega ajustada; aqui entram so os da contribuicao.
+        return sum(a.vl_aj for a in ajustes if a.eh_reducao and a.registro in {"M220", "M620"})
 

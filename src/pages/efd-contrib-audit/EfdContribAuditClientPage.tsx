@@ -309,7 +309,7 @@ export function EfdContribAuditClientPage() {
               </div>
             </dl>
             <p className="mt-4 text-xs leading-relaxed text-fos-muted">
-              Regras: consolidação M200/M600, detalhamento M210/M610, ajustes M220/M620, detecção de ICMS por descrição/código e confronto com módulo externo de ICMS por período.
+              Regras: receita e base dos registros M210/M610, ajustes M215/M220/M615/M620, detecção de ICMS por descrição/código e confronto com módulo externo de ICMS por período.
             </p>
           </div>
 

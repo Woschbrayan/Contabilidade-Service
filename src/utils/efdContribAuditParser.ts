@@ -29,12 +29,6 @@ function regFromParts(parts: string[]): string {
   return (parts[0] ?? '').toUpperCase()
 }
 
-function baseIndex(parts: string[], reg: string): number | null {
-  if (parts.length >= 2 && parts[1] === reg) return 1
-  if (parts.length >= 1 && parts[0] === reg) return 0
-  return null
-}
-
 function field(parts: string[], base: number, fieldNumber: number): string {
   const idx = base + (fieldNumber - 1)
   return parts[idx] ?? ''
@@ -63,37 +57,44 @@ function hasIcmsPattern(codAj: string, descrAj: string): boolean {
   return text.includes('icms')
 }
 
-function parseConsolidado(
-  parts: string[],
-  base: number,
-  registro: 'M200' | 'M600',
-  periodo: string,
-): EfdContribConsolidado {
-  const receitaBruta = parseSpedDecimal(field(parts, base, 2))
-  const baseCalculo = parseSpedDecimal(field(parts, base, 4))
-  return {
-    periodo,
-    registro,
-    receitaBruta,
-    baseCalculo,
-    diferencaBase: receitaBruta - baseCalculo,
-    detalhes: [],
-    ajustes: [],
-  }
+/** M200/M600 abre a apuração; receita e base são somadas dos registros M210/M610 filhos. */
+function abrirConsolidado(registro: 'M200' | 'M600', periodo: string): EfdContribConsolidado {
+  return { periodo, registro, receitaBruta: 0, baseCalculo: 0, diferencaBase: 0, detalhes: [], ajustes: [] }
 }
+
+/** Quantidade de campos do registro, incluindo REG. */
+function contarCampos(parts: string[], base: number): number {
+  return parts.length - base - (parts[parts.length - 1] === '' ? 1 : 0)
+}
+
+/**
+ * M210/M610. Os fatos geradores a partir de 01/01/2019 usam 16 campos, com os
+ * ajustes da base (05 e 06) e a base ajustada (07); antes eram 13 campos.
+ */
+const CAMPOS_LEIAUTE_2019 = 16
 
 function parseDetalhe(parts: string[], base: number, registro: 'M210' | 'M610'): EfdContribDetalhe {
+  const leiaute2019 = contarCampos(parts, base) >= CAMPOS_LEIAUTE_2019
+  const valor = (campo: number) => parseSpedDecimal(field(parts, base, campo))
   return {
     registro,
-    cst: field(parts, base, 2),
-    aliquota: parseSpedDecimal(field(parts, base, 4)),
-    vlRecBrt: parseSpedDecimal(field(parts, base, 5)),
-    vlBcCont: parseSpedDecimal(field(parts, base, 6)),
-    vlContApur: parseSpedDecimal(field(parts, base, 8)),
+    codCont: field(parts, base, 2),
+    vlRecBrt: valor(3),
+    vlBcCont: valor(leiaute2019 ? 7 : 4),
+    aliquota: valor(leiaute2019 ? 8 : 5),
+    vlContApur: valor(leiaute2019 ? 11 : 8),
   }
 }
 
-function parseAjuste(parts: string[], base: number, registro: 'M220' | 'M620'): EfdContribAjuste {
+function somarDetalhe(consolidado: EfdContribConsolidado, detalhe: EfdContribDetalhe) {
+  consolidado.detalhes.push(detalhe)
+  consolidado.receitaBruta += detalhe.vlRecBrt
+  consolidado.baseCalculo += detalhe.vlBcCont
+  consolidado.diferencaBase = consolidado.receitaBruta - consolidado.baseCalculo
+}
+
+/** M220/M620 ajustam a contribuição; M215/M615 ajustam a base. Os campos 02 a 06 são iguais. */
+function parseAjuste(parts: string[], base: number, registro: EfdContribAjuste['registro']): EfdContribAjuste {
   const codAj = field(parts, base, 4)
   const descrAj = field(parts, base, 6)
   return {
@@ -128,8 +129,7 @@ export async function parseEfdContribAuditFromSpedAsync(
   const inconsistencias: { codigo: string; mensagem: string; detalhe?: string }[] = []
 
   let periodoAtual = ''
-  let m200Ctx: EfdContribConsolidado | null = null
-  let m600Ctx: EfdContribConsolidado | null = null
+  let atual: EfdContribConsolidado | null = null
   const itens: EfdContribConsolidado[] = []
 
   for (let i = 0; i < lines.length; i++) {
@@ -143,93 +143,43 @@ export async function parseEfdContribAuditFromSpedAsync(
     stats.linhasLidas += 1
     const parts = splitSpedPipeLine(trimmed)
     const reg = regFromParts(parts)
+    const b = parts[0] === '' ? 1 : 0
 
-    if (reg === '0000') {
-      const b = baseIndex(parts, '0000')
-      if (b != null) periodoAtual = periodFrom0000(parts, b) || periodoAtual
-      continue
-    }
-
-    if (reg === 'M200') {
-      if (m200Ctx) itens.push(m200Ctx)
-      const b = baseIndex(parts, 'M200')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m200Ctx = parseConsolidado(parts, b, 'M200', periodoAtual)
-      stats.registrosM200 += 1
-      continue
-    }
-
-    if (reg === 'M600') {
-      if (m600Ctx) itens.push(m600Ctx)
-      const b = baseIndex(parts, 'M600')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m600Ctx = parseConsolidado(parts, b, 'M600', periodoAtual)
-      stats.registrosM600 += 1
-      continue
-    }
-
-    if (m200Ctx && reg !== 'M210' && reg !== 'M220') {
-      itens.push(m200Ctx)
-      m200Ctx = null
-    }
-    if (m600Ctx && reg !== 'M610' && reg !== 'M620') {
-      itens.push(m600Ctx)
-      m600Ctx = null
-    }
-
-    if (reg === 'M210' && m200Ctx) {
-      const b = baseIndex(parts, 'M210')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m200Ctx.detalhes.push(parseDetalhe(parts, b, 'M210'))
-      stats.registrosDetalhe += 1
-      continue
-    }
-
-    if (reg === 'M610' && m600Ctx) {
-      const b = baseIndex(parts, 'M610')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m600Ctx.detalhes.push(parseDetalhe(parts, b, 'M610'))
-      stats.registrosDetalhe += 1
-      continue
-    }
-
-    if (reg === 'M220' && m200Ctx) {
-      const b = baseIndex(parts, 'M220')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m200Ctx.ajustes.push(parseAjuste(parts, b, 'M220'))
-      stats.registrosAjuste += 1
-      continue
-    }
-
-    if (reg === 'M620' && m600Ctx) {
-      const b = baseIndex(parts, 'M620')
-      if (b == null) {
-        stats.invalidas += 1
-        continue
-      }
-      m600Ctx.ajustes.push(parseAjuste(parts, b, 'M620'))
-      stats.registrosAjuste += 1
-      continue
+    switch (reg) {
+      case '0000':
+        periodoAtual = periodFrom0000(parts, b) || periodoAtual
+        atual = null
+        break
+      case 'M200':
+      case 'M600':
+        atual = abrirConsolidado(reg, periodoAtual)
+        itens.push(atual)
+        if (reg === 'M200') stats.registrosM200 += 1
+        else stats.registrosM600 += 1
+        break
+      case 'M210':
+      case 'M610':
+        if (atual?.registro !== (reg === 'M210' ? 'M200' : 'M600')) {
+          stats.invalidas += 1
+          break
+        }
+        somarDetalhe(atual, parseDetalhe(parts, b, reg))
+        stats.registrosDetalhe += 1
+        break
+      case 'M215':
+      case 'M220':
+      case 'M615':
+      case 'M620':
+        if (atual?.registro !== (reg < 'M600' ? 'M200' : 'M600')) {
+          stats.invalidas += 1
+          break
+        }
+        atual.ajustes.push(parseAjuste(parts, b, reg))
+        stats.registrosAjuste += 1
+        break
     }
   }
 
-  if (m200Ctx) itens.push(m200Ctx)
-  if (m600Ctx) itens.push(m600Ctx)
   opts?.onLineProgress?.(1)
 
   if (!periodoAtual) warnings.push(`Arquivo ${arquivoNome}: período 0000 não identificado com segurança.`)
@@ -238,6 +188,14 @@ export async function parseEfdContribAuditFromSpedAsync(
       codigo: 'SEM_CONSOLIDADO',
       mensagem: 'Nenhum registro M200/M600 encontrado para auditoria.',
       detalhe: arquivoNome,
+    })
+  }
+  for (const item of itens) {
+    if (item.detalhes.length > 0) continue
+    inconsistencias.push({
+      codigo: 'SEM_DETALHE',
+      mensagem: `Registro ${item.registro} sem ${item.registro === 'M200' ? 'M210' : 'M610'}: não há receita nem base para auditar.`,
+      detalhe: `${arquivoNome} · ${item.periodo || 'período não identificado'}`,
     })
   }
 

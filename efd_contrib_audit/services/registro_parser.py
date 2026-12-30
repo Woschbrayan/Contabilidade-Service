@@ -11,6 +11,18 @@ from efd_contrib_audit.services.sped_reader import SpedLine
 
 DATE_8_DIGITS = re.compile(r"^\d{8}$")
 
+# M210/M610 tem 16 campos (com REG) para fatos a partir de 01/01/2019 e 13 antes disso.
+CAMPOS_LEIAUTE_2019 = 16
+
+PAI_POR_REGISTRO = {
+    "M210": "M200",
+    "M215": "M200",
+    "M220": "M200",
+    "M610": "M600",
+    "M615": "M600",
+    "M620": "M600",
+}
+
 
 def parse_sped_decimal(value: str) -> float:
     if not value:
@@ -39,45 +51,25 @@ class RegistroParser:
         periodo = ""
         invalid_lines = 0
 
-        m200_ctx: ContribuicaoConsolidada | None = None
-        m600_ctx: ContribuicaoConsolidada | None = None
+        atual: ContribuicaoConsolidada | None = None
 
         for line in source:
             try:
-                if line.registro == "0000":
+                registro = line.registro
+                if registro == "0000":
                     periodo = self._extract_periodo(line) or periodo
-                    continue
-
-                if line.registro == "M200":
-                    if m200_ctx:
-                        contribuicoes.append(m200_ctx)
-                    m200_ctx = self._parse_consolidado(line, "M200", periodo)
-                    continue
-
-                if line.registro == "M600":
-                    if m600_ctx:
-                        contribuicoes.append(m600_ctx)
-                    m600_ctx = self._parse_consolidado(line, "M600", periodo)
-                    continue
-
-                if m200_ctx and line.registro not in {"M210", "M220"}:
-                    contribuicoes.append(m200_ctx)
-                    m200_ctx = None
-
-                if m600_ctx and line.registro not in {"M610", "M620"}:
-                    contribuicoes.append(m600_ctx)
-                    m600_ctx = None
-
-                if line.registro == "M210" and m200_ctx:
-                    m200_ctx.detalhes.append(self._parse_detalhe(line, "M210"))
-                elif line.registro == "M610" and m600_ctx:
-                    m600_ctx.detalhes.append(self._parse_detalhe(line, "M610"))
-                elif line.registro == "M220" and m200_ctx:
-                    ajuste = self._parse_ajuste(line, "M220")
-                    m200_ctx.ajustes.append(self.ajuste_service.enrich(ajuste))
-                elif line.registro == "M620" and m600_ctx:
-                    ajuste = self._parse_ajuste(line, "M620")
-                    m600_ctx.ajustes.append(self.ajuste_service.enrich(ajuste))
+                    atual = None
+                elif registro in {"M200", "M600"}:
+                    atual = ContribuicaoConsolidada(periodo=periodo, registro=registro)
+                    contribuicoes.append(atual)
+                elif registro in PAI_POR_REGISTRO:
+                    if atual is None or atual.registro != PAI_POR_REGISTRO[registro]:
+                        invalid_lines += 1
+                        self.logger.warning("Linha %s (%s) sem registro pai.", line.line_number, registro)
+                    elif registro in {"M210", "M610"}:
+                        atual.somar(self._parse_detalhe(line, registro))
+                    else:
+                        atual.ajustes.append(self.ajuste_service.enrich(self._parse_ajuste(line, registro)))
             except Exception as exc:  # pragma: no cover - blindagem operacional
                 invalid_lines += 1
                 self.logger.warning(
@@ -86,11 +78,6 @@ class RegistroParser:
                     line.registro,
                     exc,
                 )
-
-        if m200_ctx:
-            contribuicoes.append(m200_ctx)
-        if m600_ctx:
-            contribuicoes.append(m600_ctx)
 
         for item in contribuicoes:
             item.total_ajustes_reducao = self.ajuste_service.total_reducao(item.ajustes)
@@ -102,35 +89,15 @@ class RegistroParser:
             invalid_lines=invalid_lines,
         )
 
-    def _parse_consolidado(
-        self,
-        line: SpedLine,
-        registro: str,
-        periodo: str,
-    ) -> ContribuicaoConsolidada:
-        receita_bruta = parse_sped_decimal(line.field(2))
-        if registro == "M200":
-            base = parse_sped_decimal(line.field(4))
-        else:
-            base = parse_sped_decimal(line.field(4))
-
-        diferenca = receita_bruta - base
-        return ContribuicaoConsolidada(
-            periodo=periodo,
-            registro=registro,
-            receita_bruta=receita_bruta,
-            base_calculo=base,
-            diferenca_base=diferenca,
-        )
-
     def _parse_detalhe(self, line: SpedLine, registro: str) -> DetalheContribuicao:
+        leiaute_2019 = len(line.fields) + 1 >= CAMPOS_LEIAUTE_2019
         return DetalheContribuicao(
             registro=registro,
-            cst=line.field(2),
-            aliquota=parse_sped_decimal(line.field(4)),
-            vl_rec_brt=parse_sped_decimal(line.field(5)),
-            vl_bc_cont=parse_sped_decimal(line.field(6)),
-            vl_cont_apur=parse_sped_decimal(line.field(8)),
+            cod_cont=line.field(2),
+            vl_rec_brt=parse_sped_decimal(line.field(3)),
+            vl_bc_cont=parse_sped_decimal(line.field(7 if leiaute_2019 else 4)),
+            aliquota=parse_sped_decimal(line.field(8 if leiaute_2019 else 5)),
+            vl_cont_apur=parse_sped_decimal(line.field(11 if leiaute_2019 else 8)),
         )
 
     def _parse_ajuste(self, line: SpedLine, registro: str) -> AjusteContribuicao:
@@ -147,6 +114,7 @@ class RegistroParser:
         dates = [f for f in line.fields if DATE_8_DIGITS.match(f)]
         if len(dates) < 2:
             return ""
+        # As datas do SPED usam DDMMAAAA.
         dt_ini = dates[0]
-        return f"{dt_ini[:4]}-{dt_ini[4:6]}"
+        return f"{dt_ini[4:]}-{dt_ini[2:4]}"
 
